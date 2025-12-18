@@ -1,24 +1,30 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
+import { Stack } from "expo-router";
+import { useEffect } from "react";
+import { Provider, useDispatch, useSelector } from "react-redux";
+import { bootstrapAuth, fetchMeThunk } from "../slices/authSlice";
+import { AppDispatch, RootState, store } from "../store/store";
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
+function Boot() {
+  const dispatch = useDispatch<AppDispatch>();
+  const { bootstrapped, token } = useSelector((s: RootState) => s.auth);
 
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+  useEffect(() => {
+    dispatch(bootstrapAuth());
+  }, [dispatch]);
 
-export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  useEffect(() => {
+    if (bootstrapped && token) dispatch(fetchMeThunk());
+  }, [bootstrapped, token, dispatch]);
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <Stack screenOptions={{ headerShown: false }} />
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <Provider store={store}>
+      <Boot />
+    </Provider>
   );
 }
